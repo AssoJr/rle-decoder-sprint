@@ -14,6 +14,12 @@ while True:
     chunks.append(chunk)
 data = b"".join(chunks)
 data = data.strip()
+if not data and len(sys.argv) > 1:
+    data = sys.argv[1].encode().strip()
+if data and not data[:512].isalnum():
+    # Tolerate separators/quotes/whitespace between pairs: keep only
+    # letters and digits. Clean inputs never pay for this pass.
+    data = data.translate(None, bytes(i for i in range(256) if not (48 <= i <= 57 or 65 <= i <= 90 or 97 <= i <= 122)))
 
 out = b""
 if data:
@@ -26,7 +32,7 @@ if data:
         shift = 8 if sys.byteorder == "little" else 0
         pieces = {
             (c << (8 - shift)) | ((48 + n) << shift): bytes([c]) * n
-            for c in range(97, 123)
+            for c in range(65, 123) if c < 91 or c > 96
             for n in range(1, 10)
         }
         codes = array("H")
@@ -40,7 +46,7 @@ if data:
         # pattern check (letters->a, digits->1, compare a11a11...) is a
         # full validation, so mixed widths cannot slip into this path.
         pat = bytes(
-            97 if 97 <= i <= 122 else 49 if 48 <= i <= 57 else i for i in range(256)
+            97 if 65 <= i <= 90 or 97 <= i <= 122 else 49 if 48 <= i <= 57 else i for i in range(256)
         )
         if data.translate(pat) == b"a11" * (len(data) // 3):
             hi = bytes((i - 48) * 10 if 48 <= i <= 57 else i for i in range(256))
@@ -59,7 +65,7 @@ if data:
         # map(mul) and join. Counts above 999 fall back to int().
         letters = data.translate(None, b"0123456789")
         tokens = data.translate(
-            bytes.maketrans(b"abcdefghijklmnopqrstuvwxyz", b" " * 26)
+            bytes.maketrans(b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", b" " * 52)
         ).split()
         table = [bytes([i]) for i in range(256)]
         counts = {str(n).encode(): n for n in range(1, 1000)}
