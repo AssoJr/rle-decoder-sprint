@@ -76,7 +76,7 @@ if data:
                 map(bytes.__mul__, map(table.__getitem__, letters), map(int, tokens))
             )
 
-view = memoryview(out)
+view = memoryview(out + b"\n")
 while view:
     view = view[os.write(1, view) :]
 os._exit(0)
